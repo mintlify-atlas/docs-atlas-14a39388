@@ -1,80 +1,232 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start
+description: Get started with Chevere Workflow in minutes
 ---
 
-## Get started in three steps
+Chevere Workflow is a PHP library for building and executing multi-step procedures with automatic dependency resolution. This guide will get you up and running with a working example.
 
-Get your documentation site running locally and make your first customization.
+## Installation
 
-### Step 1: Set up your local environment
+Install Workflow via Composer:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+```bash
+composer require chevere/workflow
+```
 
-### Step 2: Deploy your changes
+## Your first workflow
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+Let's create a simple workflow that greets a user:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+<Steps>
+  <Step title="Import the functions">
+    Start by importing the core Workflow functions:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```php
+    use function Chevere\Workflow\{workflow, sync, variable, run};
+    ```
+  </Step>
 
-### Step 3: Go live
+  <Step title="Define the workflow">
+    Create a workflow with a single job that takes a username:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```php
+    $workflow = workflow(
+        greet: sync(
+            fn(string $name): string => "Hello, {$name}!",
+            name: variable('username')
+        )
+    );
+    ```
+  </Step>
+
+  <Step title="Run the workflow">
+    Execute the workflow and provide the required variables:
+
+    ```php
+    $result = run($workflow, username: 'World');
+    ```
+  </Step>
+
+  <Step title="Access the response">
+    Get the typed response from the job:
+
+    ```php
+    echo $result->response('greet')->string();
+    // Output: Hello, World!
+    ```
+  </Step>
+</Steps>
+
+## Chaining jobs with responses
+
+Jobs can pass data to each other using the `response()` function. This automatically creates dependencies between jobs:
+
+```php
+use function Chevere\Workflow\{workflow, sync, variable, response, run};
+
+$workflow = workflow(
+    calculate: sync(
+        fn(int $a, int $b): int => $a + $b,
+        a: 10,
+        b: variable('value')
+    ),
+    format: sync(
+        fn(int $result): string => "Result: {$result}",
+        result: response('calculate')
+    )
+);
+
+$run = run($workflow, value: 5);
+echo $run->response('format')->string();
+// Output: Result: 15
+```
+
+The `format` job automatically waits for `calculate` to complete because it uses `response('calculate')`.
+
+## Using Action classes
+
+For reusable logic, use Action classes instead of closures:
+
+```php
+use Chevere\Action\Action;
+
+class MyAction extends Action
+{
+    public function __invoke(string $foo): string
+    {
+        return "Hello, {$foo}";
+    }
+}
+```
+
+Use the Action class in your workflow:
+
+```php
+use function Chevere\Workflow\{response, run, sync, variable, workflow};
+
+$workflow = workflow(
+    greet: sync(
+        MyAction::class,
+        foo: variable('name')
+    ),
+    repeat: sync(
+        MyAction::class,
+        foo: response('greet')
+    ),
+    finish: sync(
+        fn(string $foo): string => "Done: {$foo}",
+        foo: response('greet')
+    )
+);
+
+$result = run($workflow, name: 'Chevere');
+
+echo $result->response('greet')->string();
+// Output: Hello, Chevere
+
+echo $result->response('repeat')->string();
+// Output: Hello, Hello, Chevere
+
+echo $result->response('finish')->string();
+// Output: Done: Hello, Chevere
+```
+
+## Parallel async execution
+
+Use `async()` to run independent jobs concurrently:
+
+```php
+use function Chevere\Workflow\{async, response, run, variable, workflow};
+
+$workflow = workflow(
+    // These three jobs run in parallel
+    thumb: async(
+        ImageResize::class,
+        file: variable('image'),
+        fit: 'thumbnail'
+    ),
+    poster: async(
+        ImageResize::class,
+        file: variable('image'),
+        fit: 'poster'
+    ),
+    banner: async(
+        ImageResize::class,
+        file: variable('image'),
+        fit: 'banner'
+    ),
+    // This job waits for all async jobs to complete
+    storeThumb: async(
+        StoreFile::class,
+        file: response('thumb'),
+        dir: variable('saveDir')
+    )
+);
+
+$run = run(
+    $workflow,
+    image: '/path/to/image.jpg',
+    saveDir: '/output/'
+);
+
+// View the execution graph
+$graph = $run->workflow()->jobs()->graph()->toArray();
+// [
+//     ['thumb', 'poster', 'banner'],  // Level 0: parallel
+//     ['storeThumb']                   // Level 1: after dependencies
+// ]
+```
+
+Jobs without dependencies run in parallel, while jobs that use `response()` wait for their dependencies.
+
+## Conditional execution
+
+Control whether a job runs using `withRunIf()`:
+
+```php
+use function Chevere\Workflow\{run, sync, variable, workflow};
+
+$workflow = workflow(
+    greet: sync(
+        fn(string $username): string => "Hello, {$username}!",
+        username: variable('username')
+    )->withRunIf(
+        variable('sayHello')
+    )
+);
+
+$run = run(
+    $workflow,
+    username: 'Alice',
+    sayHello: true
+);
+
+// Check if a job was skipped
+if ($run->skip()->contains('greet')) {
+    echo "Job was skipped";
+} else {
+    echo $run->response('greet')->string();
+    // Output: Hello, Alice!
+}
+```
+
+Run the same workflow with `sayHello: false` and the job will be skipped.
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+Now that you've got the basics, explore these concepts:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Jobs" icon="gear" href="/concepts/jobs">
+    Learn about sync vs async jobs, Action classes, and job arguments
+  </Card>
+  <Card title="Variables" icon="input-text" href="/concepts/variables">
+    Understand runtime variables and how to pass data to workflows
+  </Card>
+  <Card title="Responses" icon="arrow-right-arrow-left" href="/concepts/responses">
+    Access job outputs and chain data between jobs
+  </Card>
+  <Card title="Dependency injection" icon="syringe" href="/guides/dependency-injection">
+    Use PSR-11 containers to inject dependencies into Action classes
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

@@ -1,0 +1,387 @@
+---
+title: Job
+description: Defines a job representing a unit of work in a workflow
+---
+
+## Overview
+
+The `Job` class represents a single unit of work in a workflow. It wraps an action (either an `ActionInterface`, a class string, or a `Closure`) and manages its arguments, dependencies, execution conditions, and retry policy.
+
+<Note>
+  Jobs should be created using the `sync()` or `async()` helper functions rather than instantiating the `Job` class directly.
+</Note>
+
+## Class signature
+
+```php
+final class Job implements JobInterface
+```
+
+Implements: `Chevere\Workflow\Interfaces\JobInterface`
+
+Location: `src/Job.php:39`
+
+## Constructor
+
+```php
+public function __construct(
+    ActionInterface|string|callable $_,
+    mixed ...$argument
+)
+```
+
+<Warning>
+  **Internal method** - Do not use this constructor directly. Use `sync()` or `async()` functions instead.
+</Warning>
+
+<ParamField path="$_" type="ActionInterface|class-string<ActionInterface>|callable" required>
+  The action to run. Can be an action instance, an action class string, or a callable.
+</ParamField>
+
+<ParamField path="...$argument" type="mixed">
+  Action arguments for its run method. Can be raw values, response references, or variables.
+</ParamField>
+
+## Public methods
+
+### parameters()
+
+Provides access to the invocable action parameters for this job.
+
+```php
+public function parameters(): ParametersInterface
+```
+
+<ResponseField name="return" type="ParametersInterface">
+  The parameters interface containing all parameter definitions for the job's action.
+</ResponseField>
+
+Location: `src/Job.php:142`
+
+### return()
+
+Provides access to the return type parameter for this job.
+
+```php
+public function return(): ParameterInterface
+```
+
+<ResponseField name="return" type="ParameterInterface">
+  The parameter interface describing the job's return type.
+</ResponseField>
+
+Location: `src/Job.php:147`
+
+### action()
+
+Returns the action associated with this job.
+
+```php
+public function action(): ActionInterface|string|Closure
+```
+
+<ResponseField name="return" type="ActionInterface|string|Closure">
+  The action to be executed by this job.
+</ResponseField>
+
+Location: `src/Job.php:208`
+
+### arguments()
+
+Returns the arguments that will be passed to the action.
+
+```php
+public function arguments(): array
+```
+
+<ResponseField name="return" type="array<string, mixed>">
+  An associative array of argument names to values.
+</ResponseField>
+
+Location: `src/Job.php:213`
+
+### dependencies()
+
+Returns the job dependencies.
+
+```php
+public function dependencies(): VectorInterface
+```
+
+<ResponseField name="return" type="VectorInterface<string>">
+  A vector containing the names of jobs that this job depends on.
+</ResponseField>
+
+Location: `src/Job.php:218`
+
+### runIf()
+
+Returns the run-if conditions for this job.
+
+```php
+public function runIf(): VectorInterface
+```
+
+<ResponseField name="return" type="VectorInterface<ResponseReferenceInterface|VariableInterface|callable|bool>">
+  A vector of conditions that must be truthy for the job to execute.
+</ResponseField>
+
+Location: `src/Job.php:223`
+
+### runIfNot()
+
+Returns the run-if-not conditions for this job.
+
+```php
+public function runIfNot(): VectorInterface
+```
+
+<ResponseField name="return" type="VectorInterface<ResponseReferenceInterface|VariableInterface|callable|bool>">
+  A vector of conditions that must be falsy for the job to execute.
+</ResponseField>
+
+Location: `src/Job.php:228`
+
+### isSync()
+
+Determines if the job is synchronous (blocking).
+
+```php
+public function isSync(): bool
+```
+
+<ResponseField name="return" type="bool">
+  Returns `true` if the job is synchronous, `false` if asynchronous.
+</ResponseField>
+
+Location: `src/Job.php:233`
+
+### caller()
+
+Provides access to the caller who created this job.
+
+```php
+public function caller(): CallerInterface
+```
+
+<ResponseField name="return" type="CallerInterface">
+  Information about where the job was created (file and line number).
+</ResponseField>
+
+Location: `src/Job.php:137`
+
+### retryPolicy()
+
+Provides access to the job retry policy.
+
+```php
+public function retryPolicy(): RetryPolicyInterface
+```
+
+<ResponseField name="return" type="RetryPolicyInterface">
+  The retry policy configuration for this job.
+</ResponseField>
+
+Location: `src/Job.php:152`
+
+### withArguments()
+
+Returns an instance with the specified arguments.
+
+```php
+public function withArguments(mixed ...$argument): JobInterface
+```
+
+<ParamField path="...$argument" type="mixed">
+  Arguments to set for the job. Can be raw values, response references, or variables.
+</ParamField>
+
+<ResponseField name="return" type="JobInterface">
+  A new instance with the specified arguments. The current instance is not modified.
+</ResponseField>
+
+Location: `src/Job.php:157`
+
+**Example:**
+
+```php
+$job = sync(new MyAction(), name: 'John');
+$updatedJob = $job->withArguments(name: 'Jane', age: 30);
+```
+
+### withRunIf()
+
+Returns an instance with the specified run-if condition.
+
+```php
+public function withRunIf(
+    ResponseReferenceInterface|VariableInterface|callable|bool ...$context
+): JobInterface
+```
+
+<ParamField path="...$context" type="ResponseReferenceInterface|VariableInterface|callable|bool">
+  Conditions that must be truthy for the job to execute. Multiple conditions are combined with AND logic.
+</ParamField>
+
+<ResponseField name="return" type="JobInterface">
+  A new instance with the specified run-if conditions. The current instance is not modified.
+</ResponseField>
+
+Location: `src/Job.php:165`
+
+**Example:**
+
+```php
+$job = sync(new ProcessAction())
+    ->withRunIf(response('validate', 'isValid'));
+```
+
+### withRunIfNot()
+
+Returns an instance with the specified run-if-not condition.
+
+```php
+public function withRunIfNot(
+    ResponseReferenceInterface|VariableInterface|callable|bool ...$context
+): JobInterface
+```
+
+<ParamField path="...$context" type="ResponseReferenceInterface|VariableInterface|callable|bool">
+  Conditions that must be falsy for the job to execute. Multiple conditions are combined with AND logic.
+</ParamField>
+
+<ResponseField name="return" type="JobInterface">
+  A new instance with the specified run-if-not conditions. The current instance is not modified.
+</ResponseField>
+
+Location: `src/Job.php:173`
+
+**Example:**
+
+```php
+$job = sync(new FallbackAction())
+    ->withRunIfNot(response('validate', 'isValid'));
+```
+
+### withIsSync()
+
+Returns an instance with the specified sync flag.
+
+```php
+public function withIsSync(bool $flag = true): JobInterface
+```
+
+<ParamField path="$flag" type="bool" default="true">
+  Set to `true` for synchronous execution, `false` for asynchronous.
+</ParamField>
+
+<ResponseField name="return" type="JobInterface">
+  A new instance with the specified sync flag. The current instance is not modified.
+</ResponseField>
+
+Location: `src/Job.php:181`
+
+**Example:**
+
+```php
+$asyncJob = async(new MyAction());
+$syncJob = $asyncJob->withIsSync(true); // Convert to sync
+```
+
+### withDepends()
+
+Returns an instance with the specified job dependencies.
+
+```php
+public function withDepends(string ...$jobs): JobInterface
+```
+
+<ParamField path="...$jobs" type="string">
+  Names of jobs that this job depends on. The job will not execute until all dependencies complete.
+</ParamField>
+
+<ResponseField name="return" type="JobInterface">
+  A new instance with the specified dependencies. The current instance is not modified.
+</ResponseField>
+
+Location: `src/Job.php:189`
+
+**Example:**
+
+```php
+$job = sync(new FinalizeAction())
+    ->withDepends('validate', 'process', 'transform');
+```
+
+### withRetry()
+
+Returns an instance with the specified retry policy.
+
+```php
+public function withRetry(
+    int $timeout = 0,
+    int $maxAttempts = 1,
+    int $delay = 0
+): JobInterface
+```
+
+<ParamField path="$timeout" type="int<0, max>" default="0">
+  Timeout in seconds across all attempts. Use `0` for unlimited.
+</ParamField>
+
+<ParamField path="$maxAttempts" type="int<1, max>" default="1">
+  Number of execution attempts (minimum 1).
+</ParamField>
+
+<ParamField path="$delay" type="int<0, max>" default="0">
+  Retry delay in seconds between attempts. Use `0` for no delay.
+</ParamField>
+
+<ResponseField name="return" type="JobInterface">
+  A new instance with the specified retry policy. The current instance is not modified.
+</ResponseField>
+
+Location: `src/Job.php:197`
+
+**Example:**
+
+```php
+$job = sync(new ApiCallAction())
+    ->withRetry(
+        timeout: 30,      // 30 seconds total timeout
+        maxAttempts: 3,   // Try up to 3 times
+        delay: 5          // Wait 5 seconds between retries
+    );
+```
+
+## Usage example
+
+```php
+use function Chevere\Workflow\sync;
+use function Chevere\Workflow\response;
+use function Chevere\Workflow\variable;
+
+// Create a job using the sync() helper
+$validateJob = sync(
+    new ValidateAction(),
+    data: variable('inputData')
+)->withRetry(
+    timeout: 10,
+    maxAttempts: 2
+);
+
+// Create a dependent job with conditional execution
+$processJob = sync(
+    new ProcessAction(),
+    validatedData: response('validate', 'data')
+)
+    ->withDepends('validate')
+    ->withRunIf(response('validate', 'isValid'));
+```
+
+## See also
+
+- [sync() function](/api/sync) - Create a synchronous job
+- [async() function](/api/async) - Create an asynchronous job
+- [JobInterface](/api/interfaces/job-interface) - Job interface specification
+- [RetryPolicy class](/api/classes/retry-policy) - Retry policy configuration

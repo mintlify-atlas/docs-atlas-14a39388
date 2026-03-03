@@ -1,0 +1,260 @@
+---
+title: JobInterface
+description: Describes the component in charge of defining a job
+---
+
+The `JobInterface` defines the contract for job objects that represent individual tasks within a workflow.
+
+## Namespace
+
+```php
+Chevere\Workflow\Interfaces\JobInterface
+```
+
+## Methods
+
+### parameters()
+
+Provides access to the invocable ActionInterface|Closure parameters for this job.
+
+```php
+public function parameters(): ParametersInterface
+```
+
+<ResponseField name="return" type="ParametersInterface">
+  The parameters interface for this job's action
+</ResponseField>
+
+### return()
+
+Provides access to the return type parameter for this job.
+
+```php
+public function return(): ParameterInterface
+```
+
+<ResponseField name="return" type="ParameterInterface">
+  The return parameter type for this job
+</ResponseField>
+
+### action()
+
+Provides access to the job's action.
+
+```php
+public function action(): ActionInterface|string|Closure
+```
+
+<ResponseField name="return" type="ActionInterface|class-string<ActionInterface>|Closure">
+  The action instance, action class name, or closure to execute
+</ResponseField>
+
+### arguments()
+
+Provides access to the job's arguments.
+
+```php
+public function arguments(): array
+```
+
+<ResponseField name="return" type="array<string, mixed>">
+  Associative array of argument names to values
+</ResponseField>
+
+### dependencies()
+
+Provides access to the job's dependencies.
+
+```php
+public function dependencies(): VectorInterface
+```
+
+<ResponseField name="return" type="VectorInterface<string>">
+  Vector of job names that this job depends on
+</ResponseField>
+
+### isSync()
+
+Determines if the job is synchronous (blocking).
+
+```php
+public function isSync(): bool
+```
+
+<ResponseField name="return" type="bool">
+  True if the job is synchronous, false if async
+</ResponseField>
+
+### runIf()
+
+Provides access to the run-if conditions.
+
+```php
+public function runIf(): VectorInterface
+```
+
+<ResponseField name="return" type="VectorInterface<ResponseReferenceInterface|VariableInterface|callable|bool>">
+  Vector of conditions that must evaluate to true for the job to run
+</ResponseField>
+
+### runIfNot()
+
+Provides access to the run-if-not conditions.
+
+```php
+public function runIfNot(): VectorInterface
+```
+
+<ResponseField name="return" type="VectorInterface<ResponseReferenceInterface|VariableInterface|callable|bool>">
+  Vector of conditions that must evaluate to false for the job to run
+</ResponseField>
+
+### caller()
+
+Provides access to the caller who created this job.
+
+```php
+public function caller(): CallerInterface
+```
+
+<ResponseField name="return" type="CallerInterface">
+  The caller interface instance
+</ResponseField>
+
+### retryPolicy()
+
+Provides access to the job retry policy.
+
+```php
+public function retryPolicy(): RetryPolicyInterface
+```
+
+<ResponseField name="return" type="RetryPolicyInterface">
+  The retry policy for this job
+</ResponseField>
+
+### withArguments()
+
+Returns an instance with the specified arguments.
+
+```php
+public function withArguments(mixed ...$argument): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified arguments.
+
+<ParamField path="argument" type="mixed" required>
+  One or more arguments to set for the job
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the specified arguments
+</ResponseField>
+
+### withRunIf()
+
+Returns an instance with the specified run-if condition.
+
+```php
+public function withRunIf(
+    ResponseReferenceInterface|VariableInterface|callable|bool ...$context
+): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified run-if condition.
+
+<ParamField path="context" type="ResponseReferenceInterface|VariableInterface|callable|bool" required>
+  One or more conditions that must evaluate to true for the job to run
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the specified run-if condition
+</ResponseField>
+
+### withRunIfNot()
+
+Returns an instance with the specified run-if-not condition.
+
+```php
+public function withRunIfNot(
+    ResponseReferenceInterface|VariableInterface|callable|bool ...$context
+): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified run-if-not condition.
+
+<ParamField path="context" type="ResponseReferenceInterface|VariableInterface|callable|bool" required>
+  One or more conditions that must evaluate to false for the job to run
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the specified run-if-not condition
+</ResponseField>
+
+### withIsSync()
+
+Returns an instance with the specified sync flag.
+
+```php
+public function withIsSync(bool $flag = true): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified sync flag.
+
+<ParamField path="flag" type="bool" default="true">
+  True for sync, false for async
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the specified sync flag
+</ResponseField>
+
+### withDepends()
+
+Returns an instance with the specified job dependencies.
+
+```php
+public function withDepends(string ...$jobs): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified job dependencies.
+
+<ParamField path="jobs" type="string" required>
+  One or more job names that this job depends on
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the specified dependencies
+</ResponseField>
+
+### withRetry()
+
+Returns an instance with the specified retry policy.
+
+```php
+public function withRetry(
+    int $timeout = 0,
+    int $maxAttempts = 1,
+    int $delay = 0
+): self
+```
+
+<ParamField path="timeout" type="int<0, max>" default="0">
+  Timeout in seconds across all attempts (0 = unlimited)
+</ParamField>
+
+<ParamField path="maxAttempts" type="int<1, max>" default="1">
+  Number of attempts (minimum 1)
+</ParamField>
+
+<ParamField path="delay" type="int<0, max>" default="0">
+  Retry delay in seconds (0 = no delay)
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the specified retry policy
+</ResponseField>
+
+## Implementation
+
+See [Job class](/api/classes/job) for the concrete implementation.

@@ -1,0 +1,160 @@
+---
+title: run()
+description: Execute a workflow with variables
+---
+
+Creates a `RunInterface` instance and executes the given workflow with the provided variables.
+
+## Signature
+
+```php
+function run(
+    WorkflowInterface $workflow,
+    ContainerInterface $container = new Container(),
+    mixed ...$variable
+): RunInterface
+```
+
+## Parameters
+
+<ParamField path="workflow" type="WorkflowInterface" required>
+  The workflow to execute, created with `workflow()`.
+</ParamField>
+
+<ParamField path="container" type="ContainerInterface">
+  Optional PSR-11 dependency injection container for resolving Action class dependencies. Defaults to an empty `Container` instance.
+</ParamField>
+
+<ParamField path="variable" type="mixed">
+  Named variables required by the workflow. These correspond to `variable()` references in job definitions.
+</ParamField>
+
+## Returns
+
+<ResponseField name="RunInterface" type="RunInterface">
+  The execution result containing job responses and execution metadata.
+</ResponseField>
+
+## Usage
+
+### Basic execution
+
+```php
+use function Chevere\Workflow\{workflow, sync, variable, run};
+
+$workflow = workflow(
+    greet: sync(
+        fn(string $name): string => "Hello, {$name}!",
+        name: variable('username')
+    )
+);
+
+$result = run($workflow, username: 'World');
+echo $result->response('greet')->string();
+// Output: Hello, World!
+```
+
+### With multiple variables
+
+```php
+$workflow = workflow(
+    calculate: sync(
+        function (int $a, int $b): int {
+            return $a + $b;
+        },
+        a: 10,
+        b: variable('value')
+    )
+);
+
+$result = run($workflow, value: 5);
+echo $result->response('calculate')->int();
+// Output: 15
+```
+
+### With dependency injection container
+
+```php
+use Chevere\Container\Container;
+use function Chevere\Workflow\run;
+
+// Create container with dependencies
+$container = new Container(
+    logger: new Logger(),
+    database: new Database()
+);
+
+$workflow = workflow(
+    notify: sync(
+        SendNotification::class,  // Will auto-inject dependencies
+        email: variable('userEmail'),
+        message: 'Welcome!'
+    )
+);
+
+$result = run($workflow, $container, userEmail: 'user@example.com');
+```
+
+### Accessing typed responses
+
+```php
+$result = run($workflow, username: 'Rodolfo');
+
+// Get typed responses
+$result->response('greet')->string();     // string
+$result->response('count')->int();        // int
+$result->response('price')->float();      // float
+$result->response('active')->bool();      // bool
+$result->response('data')->array();       // array
+
+// Access array keys directly
+$result->response('user', 'email')->string();
+$result->response('user', 'id')->int();
+```
+
+### Checking skipped jobs
+
+```php
+$workflow = workflow(
+    greet: sync(
+        new Greet(),
+        username: variable('username')
+    )->withRunIf(
+        variable('sayHello')
+    )
+);
+
+$run = run(
+    $workflow,
+    username: '',
+    sayHello: false
+);
+
+if ($run->skip()->contains('greet')) {
+    echo "Greet job was skipped";
+}
+```
+
+### Error handling
+
+```php
+use Chevere\Workflow\Exceptions\WorkflowException;
+
+try {
+    $result = run($workflow, value: -1);
+} catch (WorkflowException $e) {
+    echo "Job '{$e->name}' failed: {$e->getMessage()}";
+    // Access original exception
+    $original = $e->throwable;
+}
+```
+
+## Notes
+
+- All variables declared with `variable()` must be provided
+- Variable names are case-sensitive and must match exactly
+- The container is optional but required for Action classes with constructor dependencies
+- Jobs execute in dependency order based on the workflow graph
+- Async jobs run concurrently when possible
+- Returns immediately after all jobs complete or on first error
+- Use the returned `RunInterface` to access job responses and execution metadata

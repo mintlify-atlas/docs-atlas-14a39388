@@ -1,0 +1,254 @@
+---
+title: Workflow
+description: Defines a collection of chained jobs forming a workflow
+---
+
+## Overview
+
+The `Workflow` class represents a collection of interconnected jobs that execute in a coordinated manner. It manages job orchestration, parameter inference, dependency tracking, and reference resolution.
+
+## Class signature
+
+```php
+final class Workflow implements WorkflowInterface
+```
+
+Implements: `Chevere\Workflow\Interfaces\WorkflowInterface`, `Countable`
+
+Location: `src/Workflow.php:31`
+
+## Constructor
+
+```php
+public function __construct(private JobsInterface $jobs)
+```
+
+<ParamField path="$jobs" type="JobsInterface" required>
+  The jobs collection to include in the workflow. Jobs define the units of work that will be orchestrated.
+</ParamField>
+
+**Example:**
+
+```php
+use Chevere\Workflow\Jobs;
+use Chevere\Workflow\Workflow;
+use function Chevere\Workflow\sync;
+
+$jobs = new Jobs(
+    validate: sync(new ValidateAction()),
+    process: sync(new ProcessAction())
+);
+
+$workflow = new Workflow($jobs);
+```
+
+## Public methods
+
+### jobs()
+
+Returns the jobs collection.
+
+```php
+public function jobs(): JobsInterface
+```
+
+<ResponseField name="return" type="JobsInterface">
+  The collection of jobs in this workflow.
+</ResponseField>
+
+Location: `src/Workflow.php:61`
+
+### referenced()
+
+Provides a map of response identifiers referenced from each producer job.
+
+```php
+public function referenced(): MapInterface
+```
+
+<ResponseField name="return" type="MapInterface<string[]>">
+  A map where keys are producer job names and values are arrays of identifiers that other jobs reference from that producer.
+</ResponseField>
+
+Location: `src/Workflow.php:69`
+
+**Map structure:**
+- **Key:** `string` — Producer job name (e.g., `"job1"`)
+- **Value:** `string[]` — Ordered list of identifiers that other jobs reference from that producer. Each identifier is either:
+  - A response key when a consumer references `response('job', 'key')`
+  - The producer job name itself when a consumer references `response('job')` (the whole response)
+
+<Note>
+  Entries are appended in processing order and duplicates are possible. This map answers "which response identifiers are referenced from job X?" To find "which jobs reference job X?", inspect `jobs()->get($name)->dependencies()`.
+</Note>
+
+**Example:**
+
+```php
+// Given:
+// - job2 uses response('job1', 'response1')
+// - job3 uses response('job1')
+
+$workflow->referenced()->get('job1'); // ['response1', 'job1']
+```
+
+### dependencies()
+
+Returns the workflow dependencies.
+
+```php
+public function dependencies(): DependenciesInterface
+```
+
+<ResponseField name="return" type="DependenciesInterface">
+  Container dependencies required by the workflow's actions.
+</ResponseField>
+
+Location: `src/Workflow.php:74`
+
+### count()
+
+Returns the number of jobs in the workflow.
+
+```php
+public function count(): int
+```
+
+<ResponseField name="return" type="int">
+  The total count of jobs in this workflow.
+</ResponseField>
+
+Location: `src/Workflow.php:79`
+
+### parameters()
+
+Returns the workflow parameters.
+
+```php
+public function parameters(): ParametersInterface
+```
+
+<ResponseField name="return" type="ParametersInterface">
+  The parameters interface containing all variable parameters required by the workflow.
+</ResponseField>
+
+Location: `src/Workflow.php:93`
+
+**Description:**
+
+The workflow automatically infers required parameters by analyzing all jobs and their variable dependencies. Any `variable()` references in job arguments become required workflow parameters.
+
+**Example:**
+
+```php
+use function Chevere\Workflow\variable;
+
+$workflow = new Workflow(
+    new Jobs(
+        process: sync(new ProcessAction(), data: variable('inputData'))
+    )
+);
+
+// Workflow parameters now require 'inputData'
+$params = $workflow->parameters();
+$params->has('inputData'); // true
+```
+
+### withAddedJob()
+
+Returns an instance with the specified jobs added.
+
+```php
+public function withAddedJob(JobInterface ...$job): WorkflowInterface
+```
+
+<ParamField path="...$job" type="JobInterface" required>
+  One or more jobs to add to the workflow.
+</ParamField>
+
+<ResponseField name="return" type="WorkflowInterface">
+  A new instance with the added jobs. The current instance is not modified.
+</ResponseField>
+
+Location: `src/Workflow.php:84`
+
+**Throws:**
+- `OverflowException` - If a job with the same name already exists in the workflow.
+
+**Example:**
+
+```php
+$workflow = new Workflow(
+    new Jobs(
+        validate: sync(new ValidateAction())
+    )
+);
+
+$updatedWorkflow = $workflow->withAddedJob(
+    process: sync(new ProcessAction()),
+    finalize: sync(new FinalizeAction())
+);
+```
+
+## Usage example
+
+```php
+use Chevere\Workflow\Jobs;
+use Chevere\Workflow\Workflow;
+use function Chevere\Workflow\sync;
+use function Chevere\Workflow\response;
+use function Chevere\Workflow\variable;
+
+// Create a workflow with multiple connected jobs
+$workflow = new Workflow(
+    new Jobs(
+        validate: sync(
+            new ValidateAction(),
+            data: variable('inputData')
+        ),
+        process: sync(
+            new ProcessAction(),
+            validatedData: response('validate', 'data')
+        )->withDepends('validate'),
+        notify: sync(
+            new NotifyAction(),
+            message: response('process', 'result')
+        )->withDepends('process')
+    )
+);
+
+// Check workflow composition
+echo $workflow->count(); // 3
+
+// Inspect parameters
+$params = $workflow->parameters();
+$params->has('inputData'); // true
+
+// Check what's referenced from 'validate' job
+$refs = $workflow->referenced()->get('validate');
+// ['data'] - the 'data' key is referenced by 'process' job
+
+// Add more jobs dynamically
+$extendedWorkflow = $workflow->withAddedJob(
+    log: sync(
+        new LogAction(),
+        entry: response('notify')
+    )->withDepends('notify')
+);
+```
+
+## Properties
+
+The `Workflow` class maintains several internal properties:
+
+- **$jobs** - The collection of jobs in the workflow
+- **$parameters** - Inferred workflow parameters from variable references
+- **$referenced** - Map tracking which response identifiers are referenced from each job
+- **$provided** - Map of return types provided by each job
+- **$dependencies** - Container dependencies required by workflow actions
+
+## See also
+
+- [workflow() function](/api/workflow) - Create a workflow from jobs
+- [WorkflowInterface](/api/interfaces/workflow-interface) - Workflow interface specification
+- [run() function](/api/run) - Execute workflows

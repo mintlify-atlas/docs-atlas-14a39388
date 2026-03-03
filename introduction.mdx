@@ -1,0 +1,160 @@
+---
+title: Introduction
+description: Declarative workflow engine for PHP with automatic dependency resolution, sync/async job execution, and type-safe response chaining
+---
+
+# Introduction to Chevere Workflow
+
+Chevere Workflow is a PHP library for building and executing multi-step procedures with automatic dependency resolution. Define independent jobs that can run synchronously or asynchronously, pass data between them using typed responses, and let the engine handle execution order automatically.
+
+<CardGroup cols={2}>
+  <Card title="Declarative definitions" icon="code">
+    Define what to do, not how to orchestrate it. The engine handles execution order automatically.
+  </Card>
+  <Card title="Automatic dependency graph" icon="diagram-project">
+    Jobs execute in optimal order based on their dependencies. Parallel execution when possible.
+  </Card>
+  <Card title="Sync and async execution" icon="bolt">
+    Mix blocking and non-blocking jobs freely. The engine optimizes execution strategy.
+  </Card>
+  <Card title="Type-safe responses" icon="shield-check">
+    Access job outputs with full type safety. No guessing about return types.
+  </Card>
+  <Card title="Conditional execution" icon="code-branch">
+    Run jobs based on variables or previous responses. Skip unnecessary work.
+  </Card>
+  <Card title="Built-in retry policies" icon="rotate">
+    Handle transient failures automatically with configurable retry strategies.
+  </Card>
+</CardGroup>
+
+## How it works
+
+Workflow is built around four main concepts:
+
+| Concept | Description |
+| --- | --- |
+| **Job** | A unit of work that produces a response |
+| **Variable** | External input provided when running the workflow |
+| **Response** | Reference to output from a previous job |
+| **Graph** | Automatic execution order based on job dependencies |
+
+### Execution flow
+
+<Steps>
+  <Step title="Define jobs">
+    Create jobs using `sync()` or `async()` functions with Actions, closures, or callables.
+  </Step>
+  <Step title="Declare inputs">
+    Jobs declare their inputs: literal values, `variable()` references, or `response()` from other jobs.
+  </Step>
+  <Step title="Build dependency graph">
+    The engine automatically builds a dependency graph from your job definitions.
+  </Step>
+  <Step title="Execute in optimal order">
+    Jobs execute in the optimal order, running in parallel when possible.
+  </Step>
+  <Step title="Access typed responses">
+    Retrieve job outputs with full type safety after execution completes.
+  </Step>
+</Steps>
+
+## Quick example
+
+Here's a minimal workflow to get a taste of how it works:
+
+```php
+use function Chevere\Workflow\{workflow, sync, variable, run};
+
+// Define a workflow with jobs
+$workflow = workflow(
+    greet: sync(
+        fn(string $name): string => "Hello, {$name}!",
+        name: variable('username')
+    )
+);
+
+// Run with variables
+$result = run($workflow, username: 'World');
+
+// Get typed responses
+echo $result->response('greet')->string();
+// Output: Hello, World!
+```
+
+## Core functions
+
+Workflow provides a simple functional API:
+
+| Function | Purpose |
+| --- | --- |
+| `workflow()` | Create a workflow from named jobs |
+| `sync()` | Create a synchronous (blocking) job |
+| `async()` | Create an asynchronous (non-blocking) job |
+| `variable()` | Declare a runtime variable |
+| `response()` | Reference another job's output |
+| `run()` | Execute a workflow with variables |
+
+## Why Workflow?
+
+### Traditional approach
+
+```php
+// Manual orchestration, hard to test, tightly coupled
+$data = fetchData($url);
+$processed = processData($data);
+$validated = validateData($processed);
+if ($validated['needsTransform']) {
+    $transformed = transformData($validated);
+    return storeData($transformed);
+}
+return storeData($validated);
+```
+
+### With Workflow
+
+```php
+// Declarative, testable, automatically optimized
+$workflow = workflow(
+    fetch: async(FetchData::class, url: variable('url')),
+    process: async(ProcessData::class, data: response('fetch')),
+    validate: sync(ValidateData::class, data: response('process')),
+    transform: async(
+        TransformData::class,
+        data: response('validate')
+    )->withRunIf(response('validate', 'needsTransform')),
+    store: sync(
+        StoreData::class,
+        data: response('transform') ?? response('validate')
+    )
+);
+
+$result = run($workflow, url: $apiUrl);
+```
+
+<Note>
+Each job is independently testable, the execution graph is automatically optimized, and conditional logic is declarative.
+</Note>
+
+## Integration with Chevere ecosystem
+
+Workflow works seamlessly with other Chevere packages:
+
+- **[chevere/action](https://chevere.org/packages/action)** - Reusable, type-safe action classes
+- **[chevere/parameter](https://chevere.org/packages/parameter)** - Parameter validation and type definitions
+- **[chevere/container](https://chevere.org/packages/container)** - PSR-11 dependency injection
+
+<Note>
+These integrations are optional. You can use Workflow with plain closures and callables, but the Chevere ecosystem provides stronger guarantees and reduces boilerplate.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install Workflow via Composer and get your environment ready
+  </Card>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Build your first workflow in under 5 minutes
+  </Card>
+</CardGroup>

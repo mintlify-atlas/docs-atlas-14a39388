@@ -1,0 +1,108 @@
+---
+title: WorkflowInterface
+description: Describes the component in charge of defining a collection of chained tasks
+---
+
+The `WorkflowInterface` defines the contract for workflow objects that orchestrate collections of jobs. It extends `Countable` to provide job counting functionality.
+
+## Namespace
+
+```php
+Chevere\Workflow\Interfaces\WorkflowInterface
+```
+
+## Methods
+
+### jobs()
+
+Provides access to the jobs collection.
+
+```php
+public function jobs(): JobsInterface
+```
+
+<ResponseField name="return" type="JobsInterface">
+  The jobs collection for this workflow
+</ResponseField>
+
+### referenced()
+
+Provides a map of response identifiers referenced from each producer job.
+
+```php
+public function referenced(): MapInterface
+```
+
+The map shape:
+- **key**: `string` — producer job name (e.g. `"job1"`)
+- **value**: `string[]` — ordered list of identifiers other jobs reference from that producer
+
+Each identifier is either:
+- A response key when a consumer references `response('job', 'key')`
+- The producer job name itself when a consumer references `response('job')` (meaning the whole response)
+
+**Notes:**
+- Entries are appended in processing order and duplicates are possible
+- This map answers "which response identifiers are referenced from job X?"
+- To find "which jobs reference job X?", inspect `jobs()->get($name)->dependencies()` or build a reverse mapping from job dependencies
+
+**Example:**
+
+```php
+// job2 uses response('job1', 'response1')
+// job3 uses response('job1')
+$workflow->referenced()->get('job1'); // ['response1', 'job1']
+```
+
+<ResponseField name="return" type="MapInterface<string[]>">
+  Map of producer job names to arrays of referenced identifiers
+</ResponseField>
+
+### dependencies()
+
+Provides access to the workflow dependencies.
+
+```php
+public function dependencies(): DependenciesInterface
+```
+
+<ResponseField name="return" type="DependenciesInterface">
+  The dependencies for this workflow
+</ResponseField>
+
+### withAddedJob()
+
+Returns an instance with the specified jobs added.
+
+```php
+public function withAddedJob(JobInterface ...$job): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified jobs.
+
+<ParamField path="job" type="JobInterface" required>
+  One or more job instances to add to the workflow
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the added jobs
+</ResponseField>
+
+**Throws:**
+- `OverflowException` — If adding the job would cause an overflow
+
+### parameters()
+
+Provides access to the workflow parameters.
+
+```php
+public function parameters(): ParametersInterface
+```
+
+<ResponseField name="return" type="ParametersInterface">
+  The parameters interface for this workflow
+</ResponseField>
+
+## Implementation
+
+See [Workflow class](/api/classes/workflow) for the concrete implementation.

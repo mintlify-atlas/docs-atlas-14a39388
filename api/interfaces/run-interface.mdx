@@ -1,0 +1,182 @@
+---
+title: RunInterface
+description: Describes the component in charge of defining a workflow run, with arguments returned for each job
+---
+
+The `RunInterface` defines the contract for run objects that track workflow execution and job responses. It extends `StringMappedInterface<TypedInterface>` to provide string-keyed access to typed job responses.
+
+## Namespace
+
+```php
+Chevere\Workflow\Interfaces\RunInterface
+```
+
+## Methods
+
+### keys()
+
+Provides access to the names of jobs with responses.
+
+```php
+public function keys(): array
+```
+
+<ResponseField name="return" type="array<string>">
+  Array of job names that have responses
+</ResponseField>
+
+### uuid()
+
+Provides access to workflow UUID V4 (RFC 4122).
+
+```php
+public function uuid(): string
+```
+
+<ResponseField name="return" type="string">
+  UUID V4 string identifying this workflow run. See [RFC 4122](https://tools.ietf.org/html/rfc4122)
+</ResponseField>
+
+### workflow()
+
+Provides access to the workflow instance.
+
+```php
+public function workflow(): WorkflowInterface
+```
+
+<ResponseField name="return" type="WorkflowInterface">
+  The workflow being executed
+</ResponseField>
+
+### container()
+
+Provides access to the container instance.
+
+```php
+public function container(): ContainerInterface
+```
+
+<ResponseField name="return" type="ContainerInterface">
+  The PSR-11 container instance used for dependency injection
+</ResponseField>
+
+### arguments()
+
+Provides access to the arguments instance.
+
+```php
+public function arguments(): ArgumentsInterface
+```
+
+<ResponseField name="return" type="ArgumentsInterface">
+  The arguments passed to the workflow
+</ResponseField>
+
+### skip()
+
+Provides access to the skipped job names.
+
+```php
+public function skip(): VectorInterface
+```
+
+<ResponseField name="return" type="VectorInterface<string>">
+  Vector of job names that have been skipped
+</ResponseField>
+
+### withResponse()
+
+Returns an instance with the specified job response.
+
+```php
+public function withResponse(string $job, mixed $response): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified job response.
+
+<ParamField path="job" type="string" required>
+  The job name
+</ParamField>
+
+<ParamField path="response" type="mixed" required>
+  The response value from the job
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the job response added
+</ResponseField>
+
+### withSkip()
+
+Returns an instance with the specified job names skipped.
+
+```php
+public function withSkip(string ...$job): self
+```
+
+This method MUST retain the state of the current instance and return an instance that contains the specified job names skipped.
+
+<ParamField path="job" type="string" required>
+  One or more job names to skip
+</ParamField>
+
+<ResponseField name="return" type="self">
+  New instance with the specified jobs skipped
+</ResponseField>
+
+### response()
+
+Provides access to the TypedInterface instance for the given job.
+
+```php
+public function response(string $job, string|int ...$key): TypedInterface
+```
+
+<ParamField path="job" type="string" required>
+  The job name
+</ParamField>
+
+<ParamField path="key" type="string|int">
+  Optional key(s) to access nested response values
+</ParamField>
+
+<ResponseField name="return" type="TypedInterface">
+  The typed response for the specified job (and optional key)
+</ResponseField>
+
+### getReturn()
+
+<Warning>
+  Deprecated. Use `response()` instead.
+</Warning>
+
+Provides access to the TypedInterface instance for the given job.
+
+```php
+public function getReturn(string $job): TypedInterface
+```
+
+<ParamField path="job" type="string" required>
+  The job name
+</ParamField>
+
+<ResponseField name="return" type="TypedInterface">
+  The typed response for the specified job
+</ResponseField>
+
+### toArray()
+
+Returns all jobs and their raw return values.
+
+```php
+public function toArray(): array
+```
+
+<ResponseField name="return" type="array<string, mixed>">
+  Associative array of job names to their raw return values
+</ResponseField>
+
+## Implementation
+
+See [Run](/api/run) for the concrete implementation.
