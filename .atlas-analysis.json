@@ -1,0 +1,109 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Chevere Workflow",
+  "projectDescription": "Declarative workflow engine for PHP with automatic dependency resolution, sync/async job execution, and type-safe response chaining.",
+  "theme": "palm",
+  "primaryColor": "#50b3ff",
+  "lightColor": "#7ac5ff",
+  "darkColor": "#2891e6",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/jobs",
+              "concepts/variables",
+              "concepts/responses",
+              "concepts/execution-graph"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/sync-vs-async",
+              "guides/dependency-injection",
+              "guides/conditional-execution",
+              "guides/retry-policies",
+              "guides/error-handling"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/testing",
+              "advanced/workflow-trait",
+              "advanced/examples"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Functions",
+            "pages": [
+              "api/workflow",
+              "api/sync",
+              "api/async",
+              "api/variable",
+              "api/response",
+              "api/run"
+            ]
+          },
+          {
+            "group": "Interfaces",
+            "pages": [
+              "api/interfaces/workflow-interface",
+              "api/interfaces/job-interface",
+              "api/interfaces/run-interface"
+            ]
+          },
+          {
+            "group": "Classes",
+            "pages": [
+              "api/classes/job",
+              "api/classes/workflow",
+              "api/classes/retry-policy"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Declarative job definitions",
+    "Automatic dependency graph resolution",
+    "Sync and async execution modes",
+    "Type-safe response chaining",
+    "Conditional job execution",
+    "Built-in retry policies",
+    "PSR-11 dependency injection support"
+  ],
+  "publicApiSurface": [
+    "workflow()",
+    "sync()",
+    "async()",
+    "variable()",
+    "response()",
+    "run()",
+    "WorkflowInterface",
+    "JobInterface",
+    "RunInterface",
+    "Job::withRunIf()",
+    "Job::withRunIfNot()",
+    "Job::withDepends()",
+    "Job::withRetry()"
+  ]
+}
